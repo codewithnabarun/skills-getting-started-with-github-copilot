@@ -4,3 +4,14 @@ GET {{Calculator_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+POST {{Calculator_HostAddress}}/api/calculator/calculate
+Content-Type: application/json
+
+{
+	"operand1": 15,
+	"operand2": 5,
+	"operation": "divide"
+}
+
+###
