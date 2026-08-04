@@ -10,6 +10,12 @@ Remember, it's self-paced so feel free to take a break! ☕️
 
 [![](https://img.shields.io/badge/Go%20to%20Exercise-%E2%86%92-1f883d?style=for-the-badge&logo=github&labelColor=197935)](https://github.com/codewithnabarun/skills-getting-started-with-github-copilot/issues/1)
 
+## SonarQube Integration Reference
+
+For SonarQube Cloud setup and maintenance steps, see:
+
+- [SONARQUBE_INTEGRATION_README.md](SONARQUBE_INTEGRATION_README.md)
+
 ## MCP Setup: GitHub Issue Context (VS Code on Windows)
 
 This workspace now includes `.vscode/mcp.json` with a GitHub MCP server named `github-issues`.
