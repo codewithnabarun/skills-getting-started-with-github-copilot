@@ -48,7 +48,8 @@ public sealed class CalculationRequestValidationTests
         new object[] { 10m, null!, "add" },
         new object[] { 10m, 5m, null! },
         new object[] { 10m, 5m, "invalid" },
-        new object[] { 10.12345m, 5m, "add" }
+        new object[] { 10.12345m, 5m, "add" },
+        new object[] { 10m, 5.12345m, "add" }
     ];
 
     private static List<ValidationResult> Validate(CalculationRequest request)

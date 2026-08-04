@@ -4,6 +4,12 @@ public sealed class CalculatorServiceTests
 {
     private readonly CalculatorService service = new();
 
+    [Fact]
+    public void Calculate_WhenRequestIsNull_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() => service.Calculate(null!));
+    }
+
     [Theory]
     [MemberData(nameof(CalculationCases))]
     public void Calculate_ReturnsExpectedResult(decimal operand1, decimal operand2, string operation, decimal expected)
@@ -40,5 +46,48 @@ public sealed class CalculatorServiceTests
         };
 
         Assert.Throws<DivideByZeroException>(() => service.Calculate(request));
+    }
+
+    [Fact]
+    public void Calculate_WhenRequestIsNotValidated_ThrowsArgumentException()
+    {
+        var request = new CalculationRequest
+        {
+            Operand1 = null,
+            Operand2 = 5m,
+            Operation = "add"
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() => service.Calculate(request));
+
+        Assert.Equal("request", exception.ParamName);
+    }
+
+    [Fact]
+    public void Calculate_WhenOperationIsUnsupported_ThrowsInvalidOperationException()
+    {
+        var request = new CalculationRequest
+        {
+            Operand1 = 10m,
+            Operand2 = 5m,
+            Operation = "mod"
+        };
+
+        Assert.Throws<InvalidOperationException>(() => service.Calculate(request));
+    }
+
+    [Fact]
+    public void Calculate_NormalizesOperationByTrimmingAndLowercasing()
+    {
+        var request = new CalculationRequest
+        {
+            Operand1 = 10m,
+            Operand2 = 5m,
+            Operation = "  ADD  "
+        };
+
+        var result = service.Calculate(request);
+
+        Assert.Equal(15m, result);
     }
 }
