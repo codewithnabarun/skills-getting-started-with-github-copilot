@@ -40,3 +40,17 @@ Thumbs.db
 .actrc*
 
 __pycache__/
+
+# .NET build artifacts
+**/[Bb]in/
+**/[Oo]bj/
+
+# Test and coverage outputs
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+*.opencover.xml
+
+# IDE local folders
+.vs/

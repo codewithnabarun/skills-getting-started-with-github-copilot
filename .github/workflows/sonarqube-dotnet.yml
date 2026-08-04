@@ -1,0 +1,101 @@
+name: SonarQube .NET Scan
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+    paths:
+      - service/Calculator/**
+      - service/Calculator.Tests/**
+      - .github/workflows/sonarqube-dotnet.yml
+  push:
+    branches:
+      - main
+    paths:
+      - service/Calculator/**
+      - service/Calculator.Tests/**
+      - .github/workflows/sonarqube-dotnet.yml
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: sonarqube-dotnet-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Replace these placeholders with your real SonarQube Cloud values.
+  SONAR_ORGANIZATION: demo-org-fs-21
+  SONAR_PROJECT_KEY: codewithnabarun_skills-getting-started-with-github-copilot
+  SOLUTION_PATH: service/Calculator/Calculator.slnx
+  COVERAGE_REPORT_PATH: service/Calculator.Tests/TestResults/coverage.cobertura.xml
+
+jobs:
+  sonar-scan:
+    name: Build, Test, and SonarQube Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install SonarScanner and dotnet-coverage
+        run: |
+          dotnet tool install --global dotnet-sonarscanner || dotnet tool update --global dotnet-sonarscanner
+          dotnet tool install --global dotnet-coverage || dotnet tool update --global dotnet-coverage
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Validate Sonar token
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::Missing SONAR_TOKEN secret. Add it in repository settings."
+            exit 1
+          fi
+
+      - name: Begin SonarQube analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          dotnet sonarscanner begin \
+            /k:"${SONAR_PROJECT_KEY}" \
+            /o:"${SONAR_ORGANIZATION}" \
+            /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.token="${SONAR_TOKEN}" \
+            /d:sonar.qualitygate.wait=true \
+            /d:sonar.cs.cobertura.reportsPaths="${COVERAGE_REPORT_PATH}" \
+            /d:sonar.exclusions="**/bin/**,**/obj/**,src/**"
+
+      - name: Restore and build
+        run: dotnet build "${SOLUTION_PATH}" --configuration Release
+
+      - name: Test with coverage (Cobertura)
+        run: |
+          mkdir -p service/Calculator.Tests/TestResults
+          dotnet-coverage collect "dotnet test ${SOLUTION_PATH} --configuration Release --no-build --logger trx --results-directory service/Calculator.Tests/TestResults" -f cobertura -o "${COVERAGE_REPORT_PATH}"
+
+      - name: End SonarQube analysis
+        if: ${{ always() }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: dotnet sonarscanner end /d:sonar.token="${SONAR_TOKEN}"
