@@ -84,6 +84,7 @@ jobs:
             /d:sonar.token="${SONAR_TOKEN}" \
             /d:sonar.qualitygate.wait=true \
             /d:sonar.cs.cobertura.reportsPaths="${COVERAGE_REPORT_PATH}" \
+            /d:sonar.coverage.exclusions="**/Program.cs" \
             /d:sonar.exclusions="**/bin/**,**/obj/**,src/**"
 
       - name: Restore and build

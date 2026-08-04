@@ -60,6 +60,7 @@ Current scope is intentionally limited to the .NET service:
 Coverage is generated with `dotnet-coverage` in Cobertura format and imported by SonarQube using:
 
 - `sonar.cs.cobertura.reportsPaths`
+- `sonar.coverage.exclusions=**/Program.cs` to exclude the ASP.NET Core entrypoint from unit-test coverage metrics.
 
 Current report output path:
 
