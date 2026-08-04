@@ -101,6 +101,9 @@ If the Quality Gate fails, the workflow fails.
 6. Fix: confirm coverage file path exists and matches `sonar.cs.cobertura.reportsPaths`.
 7. Error: workflow did not run.
 8. Fix: confirm branch target is `main` and changed files match workflow `paths` filter.
+9. Error: You are running CI analysis while Automatic Analysis is enabled.
+10. Fix: in SonarQube Cloud, open your project and disable Automatic Analysis so only CI-based analysis is used.
+11. Path in SonarQube Cloud UI: Administration -> Analysis Method -> turn off Automatic Analysis.
 
 ## Maintenance notes
 
