@@ -97,8 +97,18 @@ jobs:
           project_directory: ${{ env.POLARIS_SOURCE_PATH }}
           polaris_waitForScan: true
 
-      - name: Upload Polaris output
+      - name: Detect Polaris artifact folders
         if: ${{ always() }}
+        id: polaris-artifacts
+        run: |
+          if [ -d "${{ github.workspace }}/.bridge" ] || [ -d "${{ github.workspace }}/bridge" ]; then
+            echo "has_artifacts=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_artifacts=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload Polaris output
+        if: ${{ always() && steps.polaris-artifacts.outputs.has_artifacts == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: polaris-bridge-output
