@@ -13,9 +13,9 @@ The workflow file is:
 1. Runs on pull requests targeting `main`.
 2. Runs on pushes to `main`.
 3. Uses path filters so scans run only when .NET service files change.
-4. Runs Synopsys Detect with policy checks enabled.
-5. Fails the workflow if policy violations are found.
-6. Writes Detect output to a job artifact so logs are available even when the run succeeds.
+4. Runs Black Duck SCA (Detect) with policy checks enabled.
+5. Fails the workflow if policy violations or scanner errors are found.
+6. Writes scan output artifacts so logs are available even when runs succeed.
 
 Current path scope:
 
@@ -45,6 +45,8 @@ These values are now read from GitHub Actions variables via the `vars` context i
 
 You no longer need to edit the workflow file to change those values.
 
+For Polaris setup and configuration, use the dedicated guide in `POLARIS_INTEGRATION_README.md`.
+
 ## Scan modes used
 
 The workflow now always uses `INTELLIGENT` scan mode for both pull requests and pushes so scans are persisted to Black Duck project/version history.
@@ -57,8 +59,8 @@ Policy gating is enabled using Detect policy check options. If Black Duck report
 
 1. GitHub Actions job logs show the Detect command output for each run.
 2. The workflow logs print the effective Black Duck URL, project name, project version, source path, event type, and git ref.
-2. A downloadable artifact named `blackduck-detect-logs` is uploaded from the workflow.
-3. The Black Duck web UI shows the project/version BOM, vulnerabilities, and policy status, not the raw Detect CI logs.
+3. A downloadable artifact named `blackduck-detect-logs` is uploaded from the Black Duck job.
+4. The Black Duck UI shows scan results and policy posture, not the raw CI logs.
 
 ## How to verify
 

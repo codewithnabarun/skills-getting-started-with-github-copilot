@@ -22,6 +22,12 @@ For Black Duck setup and maintenance steps, see:
 
 - [BLACKDUCK_INTEGRATION_README.md](BLACKDUCK_INTEGRATION_README.md)
 
+## Polaris Integration Reference
+
+For Polaris setup and maintenance steps, see:
+
+- [POLARIS_INTEGRATION_README.md](POLARIS_INTEGRATION_README.md)
+
 ## MCP Setup: GitHub Issue Context (VS Code on Windows)
 
 This workspace now includes `.vscode/mcp.json` with a GitHub MCP server named `github-issues`.
