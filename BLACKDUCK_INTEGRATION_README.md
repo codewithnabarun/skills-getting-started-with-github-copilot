@@ -15,6 +15,7 @@ The workflow file is:
 3. Uses path filters so scans run only when .NET service files change.
 4. Runs Synopsys Detect with policy checks enabled.
 5. Fails the workflow if policy violations are found.
+6. Writes Detect output to a job artifact so logs are available even when the run succeeds.
 
 Current path scope:
 
@@ -54,6 +55,12 @@ The workflow selects scan mode by event type:
 ## Policy gate behavior
 
 Policy gating is enabled using Detect policy check options. If Black Duck reports policy violations, the job fails.
+
+## Where to find logs and reports
+
+1. GitHub Actions job logs show the Detect command output for each run.
+2. A downloadable artifact named `blackduck-detect-logs` is uploaded from the workflow.
+3. The Black Duck web UI shows the project/version BOM, vulnerabilities, and policy status, not the raw Detect CI logs.
 
 ## How to verify
 
