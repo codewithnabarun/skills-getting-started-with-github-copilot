@@ -16,6 +16,12 @@ For SonarQube Cloud setup and maintenance steps, see:
 
 - [SONARQUBE_INTEGRATION_README.md](SONARQUBE_INTEGRATION_README.md)
 
+## Black Duck Integration Reference
+
+For Black Duck setup and maintenance steps, see:
+
+- [BLACKDUCK_INTEGRATION_README.md](BLACKDUCK_INTEGRATION_README.md)
+
 ## MCP Setup: GitHub Issue Context (VS Code on Windows)
 
 This workspace now includes `.vscode/mcp.json` with a GitHub MCP server named `github-issues`.

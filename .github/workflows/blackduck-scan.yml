@@ -1,0 +1,118 @@
+name: Black Duck Scan
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+    paths:
+      - service/Calculator/**
+      - service/Calculator.Tests/**
+      - .github/workflows/blackduck-scan.yml
+  push:
+    branches:
+      - main
+    paths:
+      - service/Calculator/**
+      - service/Calculator.Tests/**
+      - .github/workflows/blackduck-scan.yml
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: blackduck-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DETECT_SOURCE_PATH: service
+  DETECT_OUTPUT_PATH: detect-output
+  DOTNET_SOLUTION_PATH: service/Calculator/Calculator.slnx
+
+jobs:
+  blackduck-scan:
+    name: Black Duck Policy Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Validate Black Duck configuration
+        env:
+          BLACKDUCK_URL: ${{ vars.BLACKDUCK_URL }}
+          BLACKDUCK_PROJECT_NAME: ${{ vars.BLACKDUCK_PROJECT_NAME }}
+          BLACKDUCK_PROJECT_VERSION: ${{ vars.BLACKDUCK_PROJECT_VERSION }}
+          BLACKDUCK_TOKEN: ${{ secrets.BLACKDUCK_TOKEN }}
+        run: |
+          if [ -z "$BLACKDUCK_TOKEN" ]; then
+            echo "::error::Missing BLACKDUCK_TOKEN secret. Add it in repository settings."
+            exit 1
+          fi
+
+          if [ -z "$BLACKDUCK_URL" ]; then
+            echo "::error::Missing BLACKDUCK_URL GitHub variable. Add it in repository settings."
+            exit 1
+          fi
+
+          if [ -z "$BLACKDUCK_PROJECT_NAME" ]; then
+            echo "::error::Missing BLACKDUCK_PROJECT_NAME GitHub variable. Add it in repository settings."
+            exit 1
+          fi
+
+          if [ -z "$BLACKDUCK_PROJECT_VERSION" ]; then
+            echo "::error::Missing BLACKDUCK_PROJECT_VERSION GitHub variable. Add it in repository settings."
+            exit 1
+          fi
+
+      - name: Echo effective scan settings
+        env:
+          BLACKDUCK_URL: ${{ vars.BLACKDUCK_URL }}
+          BLACKDUCK_PROJECT_NAME: ${{ vars.BLACKDUCK_PROJECT_NAME }}
+          BLACKDUCK_PROJECT_VERSION: ${{ vars.BLACKDUCK_PROJECT_VERSION }}
+        run: |
+          echo "GitHub event: ${{ github.event_name }}"
+          echo "Git ref: ${{ github.ref }}"
+          echo "Black Duck URL: ${BLACKDUCK_URL}"
+          echo "Black Duck project: ${BLACKDUCK_PROJECT_NAME}"
+          echo "Black Duck version: ${BLACKDUCK_PROJECT_VERSION}"
+          echo "Detect source path: ${DETECT_SOURCE_PATH}"
+
+      - name: Restore .NET dependencies for detector visibility
+        run: dotnet restore "${DOTNET_SOLUTION_PATH}"
+
+      - name: Run Black Duck Detect
+        env:
+          BLACKDUCK_URL: ${{ vars.BLACKDUCK_URL }}
+          BLACKDUCK_PROJECT_NAME: ${{ vars.BLACKDUCK_PROJECT_NAME }}
+          BLACKDUCK_PROJECT_VERSION: ${{ vars.BLACKDUCK_PROJECT_VERSION }}
+          BLACKDUCK_TOKEN: ${{ secrets.BLACKDUCK_TOKEN }}
+        run: |
+          mkdir -p "${DETECT_OUTPUT_PATH}"
+          bash <(curl -s -L https://detect.blackduck.com/detect10.sh) \
+            --blackduck.url="${BLACKDUCK_URL}" \
+            --blackduck.api.token="${BLACKDUCK_TOKEN}" \
+            --detect.project.name="${BLACKDUCK_PROJECT_NAME}" \
+            --detect.project.version.name="${BLACKDUCK_PROJECT_VERSION}" \
+            --detect.source.path="${DETECT_SOURCE_PATH}" \
+            --detect.detector.search.depth=8 \
+            --detect.output.path="${DETECT_OUTPUT_PATH}" \
+            --detect.blackduck.scan.mode=INTELLIGENT \
+            --detect.policy.check=true \
+            --detect.policy.check.fail.on.severities=ALL
+
+      - name: Upload Detect output
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blackduck-detect-logs
+          path: |
+            ${{ github.workspace }}/detect-output
+          if-no-files-found: ignore
