@@ -47,10 +47,7 @@ You no longer need to edit the workflow file to change those values.
 
 ## Scan modes used
 
-The workflow selects scan mode by event type:
-
-1. Pull request: `RAPID`
-2. Push to main: `INTELLIGENT`
+The workflow now always uses `INTELLIGENT` scan mode for both pull requests and pushes so scans are persisted to Black Duck project/version history.
 
 ## Policy gate behavior
 
@@ -59,6 +56,7 @@ Policy gating is enabled using Detect policy check options. If Black Duck report
 ## Where to find logs and reports
 
 1. GitHub Actions job logs show the Detect command output for each run.
+2. The workflow logs print the effective Black Duck URL, project name, project version, source path, event type, and git ref.
 2. A downloadable artifact named `blackduck-detect-logs` is uploaded from the workflow.
 3. The Black Duck web UI shows the project/version BOM, vulnerabilities, and policy status, not the raw Detect CI logs.
 
@@ -79,6 +77,9 @@ Policy gating is enabled using Detect policy check options. If Black Duck report
 6. Fix: confirm target branch is `main` and changed files match workflow path filters.
 7. Error: policy check failed.
 8. Fix: review policy violations in Black Duck and remediate dependencies or update policy rules as appropriate.
+9. Error: workflow succeeds but Black Duck version shows no Last Scanned timestamp.
+10. Fix: verify the printed project/version in workflow logs matches the exact project/version opened in Black Duck UI.
+11. Fix: verify source path contains dependency manifests and restore completed successfully.
 
 ## Maintenance notes
 

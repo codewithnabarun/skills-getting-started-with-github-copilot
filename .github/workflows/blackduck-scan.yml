@@ -32,6 +32,7 @@ concurrency:
 env:
   DETECT_SOURCE_PATH: service
   DETECT_OUTPUT_PATH: detect-output
+  DOTNET_SOLUTION_PATH: service/Calculator/Calculator.slnx
 
 jobs:
   blackduck-scan:
@@ -71,14 +72,21 @@ jobs:
             exit 1
           fi
 
-      - name: Set scan mode
-        id: scan-mode
+      - name: Echo effective scan settings
+        env:
+          BLACKDUCK_URL: ${{ vars.BLACKDUCK_URL }}
+          BLACKDUCK_PROJECT_NAME: ${{ vars.BLACKDUCK_PROJECT_NAME }}
+          BLACKDUCK_PROJECT_VERSION: ${{ vars.BLACKDUCK_PROJECT_VERSION }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "mode=RAPID" >> "$GITHUB_OUTPUT"
-          else
-            echo "mode=INTELLIGENT" >> "$GITHUB_OUTPUT"
-          fi
+          echo "GitHub event: ${{ github.event_name }}"
+          echo "Git ref: ${{ github.ref }}"
+          echo "Black Duck URL: ${BLACKDUCK_URL}"
+          echo "Black Duck project: ${BLACKDUCK_PROJECT_NAME}"
+          echo "Black Duck version: ${BLACKDUCK_PROJECT_VERSION}"
+          echo "Detect source path: ${DETECT_SOURCE_PATH}"
+
+      - name: Restore .NET dependencies for detector visibility
+        run: dotnet restore "${DOTNET_SOLUTION_PATH}"
 
       - name: Run Black Duck Detect
         env:
@@ -94,8 +102,9 @@ jobs:
             --detect.project.name="${BLACKDUCK_PROJECT_NAME}" \
             --detect.project.version.name="${BLACKDUCK_PROJECT_VERSION}" \
             --detect.source.path="${DETECT_SOURCE_PATH}" \
+            --detect.detector.search.depth=8 \
             --detect.output.path="${DETECT_OUTPUT_PATH}" \
-            --detect.blackduck.scan.mode="${{ steps.scan-mode.outputs.mode }}" \
+            --detect.blackduck.scan.mode=INTELLIGENT \
             --detect.policy.check=true \
             --detect.policy.check.fail.on.severities=ALL
 
