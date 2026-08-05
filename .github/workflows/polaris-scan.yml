@@ -1,0 +1,108 @@
+name: Polaris Scan
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+    paths:
+      - service/Calculator/**
+      - service/Calculator.Tests/**
+      - .github/workflows/polaris-scan.yml
+  push:
+    branches:
+      - main
+    paths:
+      - service/Calculator/**
+      - service/Calculator.Tests/**
+      - .github/workflows/polaris-scan.yml
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: polaris-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  POLARIS_SOURCE_PATH: service
+  POLARIS_ASSESSMENT_TYPES: SAST
+
+jobs:
+  polaris-scan:
+    name: Polaris Assessment
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Validate Polaris configuration
+        env:
+          POLARIS_SERVER_URL: ${{ vars.POLARIS_SERVER_URL }}
+          POLARIS_APPLICATION_NAME: ${{ vars.POLARIS_APPLICATION_NAME }}
+          POLARIS_PROJECT_NAME: ${{ vars.POLARIS_PROJECT_NAME }}
+          POLARIS_ACCESS_TOKEN: ${{ secrets.POLARIS_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$POLARIS_ACCESS_TOKEN" ]; then
+            echo "::error::Missing POLARIS_ACCESS_TOKEN secret. Add it in repository settings."
+            exit 1
+          fi
+
+          if [ -z "$POLARIS_SERVER_URL" ]; then
+            echo "::error::Missing POLARIS_SERVER_URL GitHub variable. Add it in repository settings."
+            exit 1
+          fi
+
+          if [ -z "$POLARIS_APPLICATION_NAME" ]; then
+            echo "::error::Missing POLARIS_APPLICATION_NAME GitHub variable. Add it in repository settings."
+            exit 1
+          fi
+
+          if [ -z "$POLARIS_PROJECT_NAME" ]; then
+            echo "::error::Missing POLARIS_PROJECT_NAME GitHub variable. Add it in repository settings."
+            exit 1
+          fi
+
+      - name: Echo effective Polaris settings
+        env:
+          POLARIS_SERVER_URL: ${{ vars.POLARIS_SERVER_URL }}
+          POLARIS_APPLICATION_NAME: ${{ vars.POLARIS_APPLICATION_NAME }}
+          POLARIS_PROJECT_NAME: ${{ vars.POLARIS_PROJECT_NAME }}
+        run: |
+          echo "GitHub event: ${{ github.event_name }}"
+          echo "Git ref: ${{ github.ref }}"
+          echo "Polaris URL: ${POLARIS_SERVER_URL}"
+          echo "Polaris application: ${POLARIS_APPLICATION_NAME}"
+          echo "Polaris project: ${POLARIS_PROJECT_NAME}"
+          echo "Polaris assessments: ${POLARIS_ASSESSMENT_TYPES}"
+          echo "Polaris source path: ${POLARIS_SOURCE_PATH}"
+
+      - name: Run Polaris scan
+        uses: blackduck-inc/black-duck-security-scan@v2.11.0
+        with:
+          polaris_server_url: ${{ vars.POLARIS_SERVER_URL }}
+          polaris_access_token: ${{ secrets.POLARIS_ACCESS_TOKEN }}
+          polaris_application_name: ${{ vars.POLARIS_APPLICATION_NAME }}
+          polaris_project_name: ${{ vars.POLARIS_PROJECT_NAME }}
+          polaris_assessment_types: ${{ env.POLARIS_ASSESSMENT_TYPES }}
+          polaris_branch_name: ${{ github.head_ref || github.ref_name }}
+          project_directory: ${{ env.POLARIS_SOURCE_PATH }}
+          polaris_waitForScan: true
+
+      - name: Upload Polaris output
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: polaris-bridge-output
+          path: |
+            ${{ github.workspace }}/.bridge
+            ${{ github.workspace }}/bridge
+          if-no-files-found: ignore
