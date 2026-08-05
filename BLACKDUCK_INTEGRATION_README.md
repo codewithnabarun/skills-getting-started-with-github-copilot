@@ -1,0 +1,80 @@
+# Black Duck Integration Guide (.NET + GitHub Actions)
+
+This document explains how Black Duck is integrated in this repository and how to maintain it.
+
+## Workflow location
+
+The workflow file is:
+
+- `.github/workflows/blackduck-scan.yml`
+
+## What the workflow does
+
+1. Runs on pull requests targeting `main`.
+2. Runs on pushes to `main`.
+3. Uses path filters so scans run only when .NET service files change.
+4. Runs Synopsys Detect with policy checks enabled.
+5. Fails the workflow if policy violations are found.
+
+Current path scope:
+
+- `service/Calculator/**`
+- `service/Calculator.Tests/**`
+
+## Required GitHub configuration
+
+1. Open repository settings in GitHub.
+2. Go to Secrets and variables -> Actions.
+3. Add secret:
+4. `BLACKDUCK_TOKEN`
+5. Add repository variable:
+6. `BLACKDUCK_URL`
+7. Add repository variable:
+8. `BLACKDUCK_PROJECT_NAME`
+9. Add repository variable:
+10. `BLACKDUCK_PROJECT_VERSION`
+
+## Required workflow values
+
+These values are now read from GitHub Actions variables via the `vars` context in `.github/workflows/blackduck-scan.yml`:
+
+1. `BLACKDUCK_URL`
+2. `BLACKDUCK_PROJECT_NAME`
+3. `BLACKDUCK_PROJECT_VERSION`
+
+You no longer need to edit the workflow file to change those values.
+
+## Scan modes used
+
+The workflow selects scan mode by event type:
+
+1. Pull request: `RAPID`
+2. Push to main: `INTELLIGENT`
+
+## Policy gate behavior
+
+Policy gating is enabled using Detect policy check options. If Black Duck reports policy violations, the job fails.
+
+## How to verify
+
+1. Create a branch and change any file under `service/Calculator` or `service/Calculator.Tests`.
+2. Open a PR to `main`.
+3. Confirm `Black Duck Scan` workflow starts and completes.
+4. Merge/push to `main` and confirm it runs again.
+
+## Troubleshooting
+
+1. Error: missing `BLACKDUCK_TOKEN`.
+2. Fix: add `BLACKDUCK_TOKEN` in repository Actions secrets.
+3. Error: missing `BLACKDUCK_URL`, `BLACKDUCK_PROJECT_NAME`, or `BLACKDUCK_PROJECT_VERSION`.
+4. Fix: add the missing GitHub Actions repository variable under Settings -> Secrets and variables -> Actions.
+5. Error: scan did not trigger.
+6. Fix: confirm target branch is `main` and changed files match workflow path filters.
+7. Error: policy check failed.
+8. Fix: review policy violations in Black Duck and remediate dependencies or update policy rules as appropriate.
+
+## Maintenance notes
+
+1. Keep Detect invocation and workflow actions up to date.
+2. Keep path filters aligned with repository structure changes.
+3. Keep project and version naming strategy consistent with reporting expectations.
