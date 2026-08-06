@@ -23,7 +23,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
 
 concurrency:
   group: sonarqube-dotnet-${{ github.ref }}
@@ -85,7 +85,7 @@ jobs:
             /d:sonar.qualitygate.wait=true \
             /d:sonar.cs.cobertura.reportsPaths="${COVERAGE_REPORT_PATH}" \
             /d:sonar.coverage.exclusions="**/Program.cs" \
-            /d:sonar.exclusions="**/bin/**,**/obj/**,src/**"
+            /d:sonar.exclusions="**/bin/**,**/obj/**,src/**,workflows/**"
 
       - name: Restore and build
         run: dotnet build "${SOLUTION_PATH}" --configuration Release
@@ -100,3 +100,24 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: dotnet sonarscanner end /d:sonar.token="${SONAR_TOKEN}"
+
+      - name: Comment scan result on pull request
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          JOB_STATUS: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          printf '%s\n' \
+            '## SonarQube Scan' \
+            '' \
+            "Status: **${JOB_STATUS}**" \
+            '' \
+            "- Organization: ${SONAR_ORGANIZATION}" \
+            "- Project: ${SONAR_PROJECT_KEY}" \
+            "- Workflow run: ${RUN_URL}" \
+            '' \
+            'Check the workflow run and SonarCloud for full results.' \
+            > sonar-pr-comment.md
+
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file sonar-pr-comment.md

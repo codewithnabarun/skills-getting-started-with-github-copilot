@@ -23,7 +23,8 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
+  issues: write
 
 concurrency:
   group: blackduck-${{ github.ref }}
@@ -109,6 +110,7 @@ jobs:
             --detect.policy.check.fail.on.severities=ALL
 
       - name: Upload Detect output
+        id: upload-detect-output
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
@@ -116,3 +118,35 @@ jobs:
           path: |
             ${{ github.workspace }}/detect-output
           if-no-files-found: ignore
+
+      - name: Comment scan result on pull request
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BLACKDUCK_URL: ${{ vars.BLACKDUCK_URL }}
+          BLACKDUCK_PROJECT_NAME: ${{ vars.BLACKDUCK_PROJECT_NAME }}
+          BLACKDUCK_PROJECT_VERSION: ${{ vars.BLACKDUCK_PROJECT_VERSION }}
+          JOB_STATUS: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "${{ steps.upload-detect-output.outcome }}" = "success" ]; then
+            artifact_note='Artifact `blackduck-detect-logs` is available on the workflow run page.'
+          else
+            artifact_note='No Detect artifact was uploaded for this run.'
+          fi
+
+          printf '%s\n' \
+            '## Black Duck Scan' \
+            '' \
+            "Status: **${JOB_STATUS}**" \
+            '' \
+            "- Project: ${BLACKDUCK_PROJECT_NAME}" \
+            "- Version: ${BLACKDUCK_PROJECT_VERSION}" \
+            "- Black Duck URL: ${BLACKDUCK_URL}" \
+            "- Workflow run: ${RUN_URL}" \
+            "- ${artifact_note}" \
+            '' \
+            'Check the workflow run for full logs and uploaded Detect output.' \
+            > blackduck-pr-comment.md
+
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file blackduck-pr-comment.md
