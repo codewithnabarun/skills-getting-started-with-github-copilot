@@ -23,7 +23,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
 
 concurrency:
   group: polaris-${{ github.ref }}
@@ -116,3 +116,28 @@ jobs:
             ${{ github.workspace }}/.bridge
             ${{ github.workspace }}/bridge
           if-no-files-found: ignore
+
+      - name: Comment scan result on pull request
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          POLARIS_SERVER_URL: ${{ vars.POLARIS_SERVER_URL }}
+          POLARIS_APPLICATION_NAME: ${{ vars.POLARIS_APPLICATION_NAME }}
+          POLARIS_PROJECT_NAME: ${{ vars.POLARIS_PROJECT_NAME }}
+          JOB_STATUS: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          printf '%s\n' \
+            '## Polaris Scan' \
+            '' \
+            "Status: **${JOB_STATUS}**" \
+            '' \
+            "- Application: ${POLARIS_APPLICATION_NAME}" \
+            "- Project: ${POLARIS_PROJECT_NAME}" \
+            "- Polaris URL: ${POLARIS_SERVER_URL}" \
+            "- Workflow run: ${RUN_URL}" \
+            '' \
+            'Check the workflow run for full logs.' \
+            > polaris-pr-comment.md
+
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file polaris-pr-comment.md
